@@ -670,8 +670,6 @@ class Game:
             self.menu_selected_option=self.menu_next_option
     def start_menu_draw(self):#スタートメニューの描画処理
         for s in self.snow_list: s.draw()##スノーパーティクルの描画処理
-        for b in self.bomb: b.draw()#爆発パーティクルの描画処理
-        for e in self.mob_enemy_list : e.draw()#敵の描画処理
         pyxel.text(10,10,f"HIGH SCORE:{self.high_score}",14)
         self.draw_text(W/2,H/2-24,"SHOOTER",6)#タイトル
         self.draw_text(W/2,H/2,"PLAY",14)
@@ -696,8 +694,8 @@ class Game:
         for b in self.bomb:b.update()#爆発パーティクル更新処理
         for e in self.mob_enemy_list: e.update()#敵更新処理
         for i in self.items_list: i.update()#アイテムアップデート
-        for p in self.player_particles_list: p.update()
-        if self.screen_status=="play":
+        for p in self.player_particles_list: p.update()#プレイヤーのパーティクル(+-)
+        if self.screen_status=="play":#スコアによるステージ状態管理
             if  0 <= self.score < 50:self.now_stage="stage_1"
             elif 50 <= self.score < 100:self.now_stage="stage_2"
             elif 100 <= self.score < 150:self.now_stage="stage_3"
@@ -803,11 +801,6 @@ class Game:
     def traning_update(self):#トレーニングモードの画面更新処理
         self.play_update()      
     def traning_draw(self):#トレーニングモードの描画処理
-        for s in self.snow_list: s.draw()##スノーパーティクルの描画処理
-        for b in self.bullets: b.draw()#弾の描画処理
-        for b in self.bomb: b.draw()#爆発パーティクルの描画処理
-        for e in self.mob_enemy_list : e.draw()#敵の描画処理
-
         self.play_draw()
     def traning_call(self):
         self.now_stage="stage_0"
@@ -819,7 +812,6 @@ class Game:
         for s in self.snow_list: s.update()#スノーパーティクルのアップデート処理
         for b in self.bullets: b.update()#弾の更新処理
         for b in self.bomb:b.update()#爆発パーティクル更新処理
-        for e in self.mob_enemy_list : e.draw()#敵の描画処理
         self.jadge_life()
         if "Start" in get_input():
             pyxel.play(*sound_list["None"])
@@ -831,7 +823,6 @@ class Game:
         for s in self.snow_list: s.draw()##スノーパーティクルの描画処理
         for b in self.bullets: b.draw()#弾の描画処理
         for b in self.bomb: b.draw()#爆発パーティクルの描画処理
-        for e in self.mob_enemy_list : e.draw()#敵の描画処理
         self.draw_text(W/2,H/2-30,"ONLINE RANKING",9)
         self.draw_text(W/2,H/2+36,"BACK",14)
         #選択されたものを色を変えて上書き
