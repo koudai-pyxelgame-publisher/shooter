@@ -24,17 +24,17 @@ async def _post_score_async(player_name, score,time):
             GAS_URL,
             method="POST",
             headers={"Content-Type": "text/plain"},
-            body=json.dumps({"name": player_name, "score": score}, "time": time),
+            body=json.dumps({"name": player_name, "score": score, "time": time}),
         )
     except Exception as e:
         print("スコア送信エラー:", e)
 
 # 同期関数から呼び出すためのラッパー（既存の呼び出し方のまま使えます）
-def send_score_to_sheet(player_name="user_name", score=200):
+def send_score_to_sheet(player_name="user_name", score=200,time=100):
     if not IS_WEB:
-        print("ローカル環境のため送信をスキップしました:", player_name, score)
+        print("ローカル環境のため送信をスキップしました:", player_name, score,time)
         return
-    asyncio.create_task(_post_score_async(player_name, score))
+    asyncio.create_task(_post_score_async(player_name, score,time))
 
 # ランキング取得（GET）
 async def fetch_ranking_from_sheet():
