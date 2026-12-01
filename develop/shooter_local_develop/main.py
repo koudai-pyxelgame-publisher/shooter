@@ -18,13 +18,13 @@ GAS_URL = "https://script.google.com/macros/s/AKfycbxkUte1zosh9yiSYBlNzqHEbA_gDv
 ranking_data = ["LOADING..."]
 
 # スコア送信（POST）の非同期本体
-async def _post_score_async(player_name, score):
+async def _post_score_async(player_name, score,time):
     try:
         await pyfetch(
             GAS_URL,
             method="POST",
             headers={"Content-Type": "text/plain"},
-            body=json.dumps({"name": player_name, "score": score}),
+            body=json.dumps({"name": player_name, "score": score}, "time": time),
         )
     except Exception as e:
         print("スコア送信エラー:", e)
@@ -67,6 +67,7 @@ def load_ranking():
     asyncio.create_task(fetch_ranking_from_sheet())
 #-------------------------------------
 #----------ゲームの定数----------
+version="1.2.2"
 def get_input():#入力を返す
     deadzone=10000
     input=[]
@@ -669,6 +670,7 @@ class Game:
             pyxel.play(*sound_list["select"])
             self.menu_selected_option=self.menu_next_option
     def start_menu_draw(self):#スタートメニューの描画処理
+        pyxel.text(W-4*len(version),4,version,14)#バージョン表記
         for s in self.snow_list: s.draw()##スノーパーティクルの描画処理
         pyxel.text(10,10,f"HIGH SCORE:{self.high_score}",14)
         self.draw_text(W/2,H/2-24,"SHOOTER",6)#タイトル
@@ -856,7 +858,7 @@ class Game:
         self.screen_status="result"
         #サーバーへ送信後セーブ
         #サーバーへ
-        send_score_to_sheet(player_name="", score=self.score)#""におなまえ
+        send_score_to_sheet(player_name="", score=self.score, time= self.survive_time)#""におなまえ
         #-----セーブ-----
         save_data = self.high_score
         if IS_WEB:

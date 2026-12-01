@@ -18,13 +18,13 @@ GAS_URL = "https://script.google.com/macros/s/AKfycbxkUte1zosh9yiSYBlNzqHEbA_gDv
 ranking_data = ["LOADING..."]
 
 # スコア送信（POST）の非同期本体
-async def _post_score_async(player_name, score):
+async def _post_score_async(player_name, score,time):
     try:
         await pyfetch(
             GAS_URL,
             method="POST",
             headers={"Content-Type": "text/plain"},
-            body=json.dumps({"name": player_name, "score": score}),
+            body=json.dumps({"name": player_name, "score": score}, "time": time),
         )
     except Exception as e:
         print("スコア送信エラー:", e)
@@ -67,6 +67,7 @@ def load_ranking():
     asyncio.create_task(fetch_ranking_from_sheet())
 #-------------------------------------
 #----------ゲームの定数----------
+version="1.2.2"
 def get_input():#入力を返す
     deadzone=10000
     input=[]
@@ -174,6 +175,9 @@ mob_enemy_cost_list={
     "level_3":(0,64,0,12,12,11)
             }
 mob_enemy_w,mob_enemy_h=12,12
+boss_enemy_cost_list={
+    "boss_1":(0,0,0,24,16,0)
+}
 items_cost={
     "healing":(0,48,16,8,8,0),
     "fire_rate_up":(0,56,16,8,8,0)
@@ -666,9 +670,8 @@ class Game:
             pyxel.play(*sound_list["select"])
             self.menu_selected_option=self.menu_next_option
     def start_menu_draw(self):#スタートメニューの描画処理
+        pyxel.text(W-4*len(version),4,version,14)#バージョン表記
         for s in self.snow_list: s.draw()##スノーパーティクルの描画処理
-        for b in self.bomb: b.draw()#爆発パーティクルの描画処理
-        for e in self.mob_enemy_list : e.draw()#敵の描画処理
         pyxel.text(10,10,f"HIGH SCORE:{self.high_score}",14)
         self.draw_text(W/2,H/2-24,"SHOOTER",6)#タイトル
         self.draw_text(W/2,H/2,"PLAY",14)
@@ -693,8 +696,8 @@ class Game:
         for b in self.bomb:b.update()#爆発パーティクル更新処理
         for e in self.mob_enemy_list: e.update()#敵更新処理
         for i in self.items_list: i.update()#アイテムアップデート
-        for p in self.player_particles_list: p.update()
-        if self.screen_status=="play":
+        for p in self.player_particles_list: p.update()#プレイヤーのパーティクル(+-)
+        if self.screen_status=="play":#スコアによるステージ状態管理
             if  0 <= self.score < 50:self.now_stage="stage_1"
             elif 50 <= self.score < 100:self.now_stage="stage_2"
             elif 100 <= self.score < 150:self.now_stage="stage_3"
@@ -764,6 +767,7 @@ class Game:
     def play_call(self):
         self.score=0
         self.survive_time=0
+        self.fire_rate_up_time=-200
         self.screen_status = "play"
         self.heart_list=[heart_sprite(cost="normal") for _ in range(hp_max)]
         self.items_list=[]
@@ -777,7 +781,7 @@ class Game:
             pyxel.play(*sound_list["decide"])
             if self.menu_selected_option=="return":
                 # returnにカーソルがあってスペースキーが押されたらプレイ状態(1)へ
-                self.screen_status = self.next_screen_status
+                self.screen_status = "play"
             elif self.menu_selected_option=="escape":
                 # escapeにカーソルがあってスペースキーが押されたらメニューへ
                 self.start_menu_call()
@@ -792,7 +796,6 @@ class Game:
         if self.menu_selected_option == "return" : self.draw_text(W/2,H/2+12,"RETURN",8)
         if self.menu_selected_option =="escape" :self.draw_text(W/2,H/2+24,"ESCAPE",8)
     def pose_call(self):
-        self.next_screen_status=self.screen_status
         self.screen_status="pose"        
         self.menu_selected_option="return"
         self.menu_next_option="escape"
@@ -800,11 +803,6 @@ class Game:
     def traning_update(self):#トレーニングモードの画面更新処理
         self.play_update()      
     def traning_draw(self):#トレーニングモードの描画処理
-        for s in self.snow_list: s.draw()##スノーパーティクルの描画処理
-        for b in self.bullets: b.draw()#弾の描画処理
-        for b in self.bomb: b.draw()#爆発パーティクルの描画処理
-        for e in self.mob_enemy_list : e.draw()#敵の描画処理
-
         self.play_draw()
     def traning_call(self):
         self.now_stage="stage_0"
@@ -816,7 +814,6 @@ class Game:
         for s in self.snow_list: s.update()#スノーパーティクルのアップデート処理
         for b in self.bullets: b.update()#弾の更新処理
         for b in self.bomb:b.update()#爆発パーティクル更新処理
-        for e in self.mob_enemy_list : e.draw()#敵の描画処理
         self.jadge_life()
         if "Start" in get_input():
             pyxel.play(*sound_list["None"])
@@ -828,7 +825,6 @@ class Game:
         for s in self.snow_list: s.draw()##スノーパーティクルの描画処理
         for b in self.bullets: b.draw()#弾の描画処理
         for b in self.bomb: b.draw()#爆発パーティクルの描画処理
-        for e in self.mob_enemy_list : e.draw()#敵の描画処理
         self.draw_text(W/2,H/2-30,"ONLINE RANKING",9)
         self.draw_text(W/2,H/2+36,"BACK",14)
         #選択されたものを色を変えて上書き
@@ -862,7 +858,7 @@ class Game:
         self.screen_status="result"
         #サーバーへ送信後セーブ
         #サーバーへ
-        send_score_to_sheet(player_name="", score=self.score)#""におなまえを今後追加
+        send_score_to_sheet(player_name="", score=self.score, time= self.survive_time)#""におなまえ
         #-----セーブ-----
         save_data = self.high_score
         if IS_WEB:

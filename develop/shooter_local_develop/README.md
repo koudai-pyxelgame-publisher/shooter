@@ -1,7 +1,8 @@
-シューティングゲームの基礎を作りました。
-WASDまたはD-PADで移動
-spaceまたはb-buttonで弾を発射
-spaceまたはstart-buttonでスタート
+D-pad,矢印キー,wasdのいずれかでゲーム画面で移動
+yボタンまたはjキーで弾丸発射
+bボタンまたはkキーでダッシュ
+selectでメニュー画面の移動
+startでメニュー画面の決定
 
 アプリ化
 cd C:\Users\kodai\OneDrive\ドキュメント\shooter\develop
